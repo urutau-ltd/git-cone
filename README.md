@@ -389,17 +389,19 @@ ssh -p 23231 host pubkey remove "ssh-ed25519 AAAA..."
 
 Manage HTTP/API access tokens for the current user.
 
-| Command             | Purpose                                                     |
-| ------------------- | ----------------------------------------------------------- |
-| `token create NAME` | Create a token and print it once                            |
-| `token list`        | List token IDs, names, creation dates, and expiration state |
-| `token delete ID`   | Delete a token by numeric ID                                |
+| Command             | Purpose                                                          |
+| ------------------- | ---------------------------------------------------------------- |
+| `token create NAME` | Create a token and print it once                                 |
+| `token list`        | List token IDs, names, creation dates, last-used, and expiration |
+| `token delete ID`   | Delete a token by numeric ID                                     |
+| `token revoke-all`  | Revoke every token for the current user                          |
 
 Aliases:
 
 - `token`: alias group `access-token`
 - `token list`: alias `ls`
 - `token delete`: aliases `rm`, `remove`
+- `token revoke-all`: alias `delete-all`
 
 Flags:
 
@@ -408,6 +410,10 @@ Flags:
 - `--expires-in` Expiration duration such as `1y`, `3mo`, `2w`, `5d4h`, or
   `1h30m`.
 
+`token revoke-all`
+
+- `-y`, `--yes` Confirm revoking every token for the current user.
+
 Examples:
 
 ```bash
@@ -415,6 +421,7 @@ ssh -p 23231 host token create "ci bot"
 ssh -p 23231 host token create "pipe clone token" --expires-in 90d
 ssh -p 23231 host token list
 ssh -p 23231 host token delete 3
+ssh -p 23231 host token revoke-all --yes
 ```
 
 ### `settings` Commands

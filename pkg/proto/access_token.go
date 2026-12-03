@@ -4,10 +4,11 @@ import "time"
 
 // AccessToken represents an access token.
 type AccessToken struct {
-	ID        int64
-	Name      string
-	UserID    int64
-	TokenHash string
-	ExpiresAt time.Time
-	CreatedAt time.Time
+	ID         int64
+	Name       string
+	UserID     int64
+	TokenHash  string
+	ExpiresAt  time.Time
+	LastUsedAt time.Time
+	CreatedAt  time.Time
 }

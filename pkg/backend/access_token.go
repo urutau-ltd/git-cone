@@ -53,6 +53,21 @@ func (b *Backend) DeleteAccessToken(ctx context.Context, user proto.User, id int
 	return nil
 }
 
+// RevokeAllAccessTokens deletes every access token for a user and returns the
+// number of revoked tokens.
+func (b *Backend) RevokeAllAccessTokens(ctx context.Context, user proto.User) (int64, error) {
+	var revoked int64
+	if err := b.db.TransactionContext(ctx, func(tx *db.Tx) error {
+		var err error
+		revoked, err = b.store.DeleteAccessTokensForUser(ctx, tx, user.ID())
+		return err
+	}); err != nil {
+		return 0, db.WrapError(err)
+	}
+
+	return revoked, nil
+}
+
 // ListAccessTokens lists access tokens for a user.
 func (b *Backend) ListAccessTokens(ctx context.Context, user proto.User) ([]proto.AccessToken, error) {
 	accessTokens, err := b.store.GetAccessTokensByUserID(ctx, b.db, user.ID())
@@ -71,6 +86,9 @@ func (b *Backend) ListAccessTokens(ctx context.Context, user proto.User) ([]prot
 		}
 		if t.ExpiresAt.Valid {
 			token.ExpiresAt = t.ExpiresAt.Time
+		}
+		if t.LastUsedAt.Valid {
+			token.LastUsedAt = t.LastUsedAt.Time
 		}
 
 		tokens = append(tokens, token)

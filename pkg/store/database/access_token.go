@@ -51,6 +51,24 @@ func (*accessTokenStore) DeleteAccessTokenForUser(ctx context.Context, h db.Hand
 	return err
 }
 
+// DeleteAccessTokensForUser implements store.AccessTokenStore.
+func (*accessTokenStore) DeleteAccessTokensForUser(ctx context.Context, h db.Handler, userID int64) (int64, error) {
+	query := h.Rebind(`DELETE FROM access_tokens WHERE user_id = ?`)
+	res, err := h.ExecContext(ctx, query, userID)
+	if err != nil {
+		return 0, err
+	}
+
+	return res.RowsAffected()
+}
+
+// SetAccessTokenLastUsed implements store.AccessTokenStore.
+func (*accessTokenStore) SetAccessTokenLastUsed(ctx context.Context, h db.Handler, id int64) error {
+	query := h.Rebind(`UPDATE access_tokens SET last_used_at = CURRENT_TIMESTAMP WHERE id = ?`)
+	_, err := h.ExecContext(ctx, query, id)
+	return err
+}
+
 // GetAccessToken implements store.AccessTokenStore.
 func (*accessTokenStore) GetAccessToken(ctx context.Context, h db.Handler, id int64) (models.AccessToken, error) {
 	query := h.Rebind(`SELECT * FROM access_tokens WHERE id = ?`)

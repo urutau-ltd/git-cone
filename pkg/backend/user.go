@@ -278,7 +278,17 @@ func (d *Backend) UserByAccessToken(ctx context.Context, token string) (proto.Us
 		}
 
 		pks, err = d.store.ListPublicKeysByUserID(ctx, tx, m.ID)
-		return err
+		if err != nil {
+			return err
+		}
+
+		// Last-used tracking is best effort: a write failure must not turn a
+		// valid authentication into an outage.
+		if err := d.store.SetAccessTokenLastUsed(ctx, tx, t.ID); err != nil {
+			d.logger.Warn("failed to update access token last used", "err", err, "token_id", t.ID)
+		}
+
+		return nil
 	}); err != nil {
 		err = db.WrapError(err)
 		if errors.Is(err, db.ErrRecordNotFound) {

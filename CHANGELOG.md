@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Track `last_used_at` for access tokens and show it in `token list`.
+- Add `token revoke-all --yes` to revoke every token for the current user.
+
 ## v0.14.2 - 2026-12-02
 
 - Refresh Go dependencies through Dependabot: `bubbletea` v2.2.0, `bubbles`

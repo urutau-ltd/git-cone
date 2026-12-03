@@ -16,4 +16,6 @@ type AccessTokenStore interface {
 	CreateAccessToken(ctx context.Context, h db.Handler, name string, userID int64, token string, expiresAt time.Time) (models.AccessToken, error)
 	DeleteAccessToken(ctx context.Context, h db.Handler, id int64) error
 	DeleteAccessTokenForUser(ctx context.Context, h db.Handler, userID int64, id int64) error
+	DeleteAccessTokensForUser(ctx context.Context, h db.Handler, userID int64) (int64, error)
+	SetAccessTokenLastUsed(ctx context.Context, h db.Handler, id int64) error
 }

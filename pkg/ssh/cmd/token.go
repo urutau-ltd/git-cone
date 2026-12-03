@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -92,7 +93,7 @@ func TokenCommand() *cobra.Command {
 			}
 
 			now := time.Now()
-			table := table.New().Headers("ID", "Name", "Created At", "Expires In")
+			table := table.New().Headers("ID", "Name", "Created At", "Last Used", "Expires In")
 			for _, token := range tokens {
 				expiresAt := "-"
 				if !token.ExpiresAt.IsZero() {
@@ -103,9 +104,15 @@ func TokenCommand() *cobra.Command {
 					}
 				}
 
+				lastUsed := "-"
+				if !token.LastUsedAt.IsZero() {
+					lastUsed = humanize.Time(token.LastUsedAt)
+				}
+
 				table = table.Row(strconv.FormatInt(token.ID, 10),
 					token.Name,
 					humanize.Time(token.CreatedAt),
+					lastUsed,
 					expiresAt,
 				)
 			}
@@ -142,10 +149,46 @@ func TokenCommand() *cobra.Command {
 		},
 	}
 
+	var revokeAllYes bool
+	revokeAllCmd := &cobra.Command{
+		Use:     "revoke-all",
+		Aliases: []string{"delete-all"},
+		Short:   "Revoke all access tokens for the current user",
+		Args:    cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			if !revokeAllYes {
+				return errors.New("refusing to revoke all tokens without --yes")
+			}
+
+			ctx := cmd.Context()
+			be := backend.FromContext(ctx)
+
+			user := proto.UserFromContext(ctx)
+			if user == nil {
+				return proto.ErrUserNotFound
+			}
+
+			revoked, err := be.RevokeAllAccessTokens(ctx, user)
+			if err != nil {
+				return err
+			}
+			if revoked == 0 {
+				cmd.PrintErrln("No access tokens to revoke")
+				return nil
+			}
+
+			cmd.PrintErrf("Revoked %d access token(s)\n", revoked)
+			return nil
+		},
+	}
+
+	revokeAllCmd.Flags().BoolVarP(&revokeAllYes, "yes", "y", false, "confirm revoking all tokens")
+
 	cmd.AddCommand(
 		createCmd,
 		listCmd,
 		deleteCmd,
+		revokeAllCmd,
 	)
 
 	return cmd
