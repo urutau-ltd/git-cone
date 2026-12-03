@@ -36,7 +36,7 @@
   (dirname (current-filename)))
 
 (define %version
-  "0.14.2")
+  "0.15.0")
 
 (define %source
   (local-file %project-directory

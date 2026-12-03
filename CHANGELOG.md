@@ -1,9 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.15.0 - 2026-12-03
 
 - Track `last_used_at` for access tokens and show it in `token list`.
 - Add `token revoke-all --yes` to revoke every token for the current user.
+- Add an in-tree Guix package and a Nix package/flake, expand the Guix
+  `manifest.scm`, and add `make fix-diff` for reviewing modernizations.
 
 ## v0.14.2 - 2026-12-02
 
