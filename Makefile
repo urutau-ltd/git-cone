@@ -11,7 +11,7 @@ CGO_ENABLED ?= 0
 CC := zig cc
 GOVULNCHECK ?= go run golang.org/x/vuln/cmd/govulncheck@latest
 
-.PHONY: help shell build build-local install test test-all fmt fix lint vuln image run clean
+.PHONY: help shell build build-local install test test-all fmt fix fix-diff lint vuln image run clean
 
 help:
 	@printf '%s\n' \
@@ -21,6 +21,7 @@ help:
 		'make test-all   Run the expanded package suite used for this fork' \
 		'make fmt        Run gofmt on the repository' \
 		'make fix        Run go fix modernizers on the repository' \
+		'make fix-diff   Show go fix modernizations without applying them' \
 		'make lint       Run staticcheck' \
 		'make vuln       Run govulncheck' \
 		'make image      Build the container image' \
@@ -53,6 +54,9 @@ fmt:
 
 fix:
 	CGO_ENABLED=$(CGO_ENABLED) GOCACHE=$(GOCACHE) $(GO) fix ./...
+
+fix-diff:
+	CGO_ENABLED=$(CGO_ENABLED) GOCACHE=$(GOCACHE) $(GO) fix --diff ./...
 
 lint:
 	GOCACHE=$(GOCACHE) staticcheck ./...

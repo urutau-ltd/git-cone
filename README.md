@@ -908,6 +908,7 @@ source is kept up to date with `go fix`; after changing Go versions, run:
 
 ```bash
 make shell
+make fix-diff  # review modernizations first
 make fix
 make fmt
 make test
@@ -924,9 +925,23 @@ make image
 For cgo-based tools, the Guix environment uses Zig's C compiler (`CC="zig cc"`)
 instead of a full GCC toolchain. `make vuln` does this automatically.
 
+### Packaging
+
+- `guix.scm`: in-tree Guix package. Build it with `guix build -f guix.scm`.
+  Dependencies are vendored once in a fixed-output derivation; recompute
+  `%go-vendor-hash` when `go.mod` or `go.sum` changes (the recipe is in the file
+  header).
+- `default.nix` / `flake.nix`: Nix package and dev shell. Build with
+  `nix build .#git-cone`, or enter the shell with `nix develop`. Update
+  `vendorHash` when `go.mod` or `go.sum` changes.
+- Both packages inject the version from the newest `CHANGELOG.md` heading and
+  publish `cone` plus the `soft` compatibility binary.
+
 Files worth knowing:
 
 - `manifest.scm`: Guix dev environment
+- `guix.scm`: in-tree Guix package
+- `default.nix` / `flake.nix`: Nix package and dev shell
 - `Makefile`: common dev and CI entrypoints
 - `internal/cli/cli.go`: shared CLI wiring for `cone` and `soft`
 - `pkg/config/config.go`: defaults and env loading
