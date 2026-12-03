@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.14.2 - 2026-12-02
+
+- Refresh Go dependencies through Dependabot: `bubbletea` v2.2.0, `bubbles`
+  v2.2.2, `lipgloss` v2.1.1, `wish` v2.0.6, `bubblezone` v2.0.1,
+  `modernc.org/sqlite` v1.63.0, `golang.org/x/crypto` v0.59.0,
+  `golang.org/x/sync` v0.25.0, and related transitive modules.
+
 ## v0.14.1 - 2026-10-26
 
 - Fix container publishing so GHCR advertises only the real `linux/amd64` and
