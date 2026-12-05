@@ -67,6 +67,41 @@ func TestLocalStorageConfinesToRoot(t *testing.T) {
 	}
 }
 
+// A symlink inside the storage root must not be usable to read or write
+// outside it. os.Root enforces this; a plain string-prefix check does not.
+func TestLocalStorageRejectsSymlinkEscape(t *testing.T) {
+	outside := t.TempDir()
+	root := filepath.Join(outside, "root")
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	secret := filepath.Join(outside, "secret")
+	if err := os.WriteFile(secret, []byte("host key"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, filepath.Join(root, "escape")); err != nil {
+		t.Skipf("symlink not supported: %v", err)
+	}
+
+	l := NewLocalStorage(root)
+	if _, err := l.Open("escape"); err == nil {
+		t.Error("Open followed a symlink outside the root")
+	}
+	if _, err := l.Stat("escape"); err == nil {
+		t.Error("Stat followed a symlink outside the root")
+	}
+	if _, err := l.Exists("escape"); err == nil {
+		t.Error("Exists followed a symlink outside the root")
+	}
+	if _, err := l.Put("escape", strings.NewReader("x")); err == nil {
+		t.Error("Put followed a symlink outside the root")
+	}
+
+	if b, err := os.ReadFile(secret); err != nil || string(b) != "host key" {
+		t.Errorf("secret was modified: %q %v", b, err)
+	}
+}
+
 // Where a leading slash carries no volume name, "/etc/passwd" is a relative
 // name rather than an absolute one. It must still land under the root, which is
 // the property that matters on those platforms.

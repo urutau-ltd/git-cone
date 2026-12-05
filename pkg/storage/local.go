@@ -27,42 +27,82 @@ func NewLocalStorage(root string) *LocalStorage {
 
 // Delete implements Storage.
 func (l *LocalStorage) Delete(name string) error {
-	name, err := l.fixPath(name)
+	name, err := l.normalizeName(name)
 	if err != nil {
 		return err
 	}
-	return os.Remove(name)
+	if !filepath.IsLocal(name) {
+		return ErrPathTraversal
+	}
+
+	root, err := l.openRoot()
+	if err != nil {
+		return err
+	}
+	defer root.Close() //nolint: errcheck
+
+	return root.Remove(name)
 }
 
 // Open implements Storage.
 func (l *LocalStorage) Open(name string) (Object, error) {
-	name, err := l.fixPath(name)
+	name, err := l.normalizeName(name)
 	if err != nil {
 		return nil, err
 	}
-	return os.Open(name)
+	if !filepath.IsLocal(name) {
+		return nil, ErrPathTraversal
+	}
+
+	root, err := l.openRoot()
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close() //nolint: errcheck
+
+	return root.Open(name)
 }
 
 // Stat implements Storage.
 func (l *LocalStorage) Stat(name string) (fs.FileInfo, error) {
-	name, err := l.fixPath(name)
+	name, err := l.normalizeName(name)
 	if err != nil {
 		return nil, err
 	}
-	return os.Stat(name)
+	if !filepath.IsLocal(name) {
+		return nil, ErrPathTraversal
+	}
+
+	root, err := l.openRoot()
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close() //nolint: errcheck
+
+	return root.Stat(name)
 }
 
 // Put implements Storage.
 func (l *LocalStorage) Put(name string, r io.Reader) (int64, error) {
-	name, err := l.fixPath(name)
+	name, err := l.normalizeName(name)
 	if err != nil {
 		return 0, err
 	}
-	if err := os.MkdirAll(filepath.Dir(name), os.ModePerm); err != nil {
+	if !filepath.IsLocal(name) {
+		return 0, ErrPathTraversal
+	}
+
+	root, err := l.openRoot()
+	if err != nil {
+		return 0, err
+	}
+	defer root.Close() //nolint: errcheck
+
+	if err := root.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 		return 0, err
 	}
 
-	f, err := os.Create(name)
+	f, err := root.Create(name)
 	if err != nil {
 		return 0, err
 	}
@@ -72,11 +112,21 @@ func (l *LocalStorage) Put(name string, r io.Reader) (int64, error) {
 
 // Exists implements Storage.
 func (l *LocalStorage) Exists(name string) (bool, error) {
-	name, err := l.fixPath(name)
+	name, err := l.normalizeName(name)
 	if err != nil {
 		return false, err
 	}
-	_, err = os.Stat(name)
+	if !filepath.IsLocal(name) {
+		return false, ErrPathTraversal
+	}
+
+	root, err := l.openRoot()
+	if err != nil {
+		return false, err
+	}
+	defer root.Close() //nolint: errcheck
+
+	_, err = root.Stat(name)
 	if err == nil {
 		return true, nil
 	}
@@ -88,38 +138,59 @@ func (l *LocalStorage) Exists(name string) (bool, error) {
 
 // Rename implements Storage.
 func (l *LocalStorage) Rename(oldName, newName string) error {
-	oldName, err := l.fixPath(oldName)
+	oldName, err := l.normalizeName(oldName)
 	if err != nil {
 		return err
 	}
-	newName, err = l.fixPath(newName)
+	if !filepath.IsLocal(oldName) {
+		return ErrPathTraversal
+	}
+
+	newName, err = l.normalizeName(newName)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(newName), os.ModePerm); err != nil {
+	if !filepath.IsLocal(newName) {
+		return ErrPathTraversal
+	}
+
+	root, err := l.openRoot()
+	if err != nil {
+		return err
+	}
+	defer root.Close() //nolint: errcheck
+
+	if err := root.MkdirAll(filepath.Dir(newName), 0o755); err != nil {
 		return err
 	}
 
-	return os.Rename(oldName, newName)
+	return root.Rename(oldName, newName)
 }
 
-// fixPath resolves the given path relative to the storage root and ensures
-// it does not escape outside the root directory.
-func (l LocalStorage) fixPath(name string) (string, error) {
+// openRoot opens the storage root.  os.Root confines every operation to this
+// directory, including symlink targets, which a string prefix check cannot do.
+func (l *LocalStorage) openRoot() (*os.Root, error) {
+	if err := os.MkdirAll(l.root, 0o755); err != nil {
+		return nil, err
+	}
+	return os.OpenRoot(l.root)
+}
+
+// normalizeName converts a caller-supplied name to a clean path relative to
+// the storage root.  Callers must still guard the result with
+// filepath.IsLocal in the same function as the filesystem operation.
+func (l *LocalStorage) normalizeName(name string) (string, error) {
 	name = strings.ReplaceAll(name, "/", string(os.PathSeparator))
 	if filepath.IsAbs(name) {
 		return "", ErrPathTraversal
 	}
 
-	resolved := filepath.Join(l.root, name)
-	// Clean the path to resolve any ".." components.
-	resolved = filepath.Clean(resolved)
-
-	// Ensure the resolved path is still under root.
-	root := filepath.Clean(l.root)
-	if !strings.HasPrefix(resolved, root+string(os.PathSeparator)) && resolved != root {
-		return "", ErrPathTraversal
+	// On Windows a rooted but volume-less name such as "/etc/passwd" is not
+	// absolute; historically it was confined under the root.  Strip the
+	// leading separators so os.Root sees the same relative name.
+	if os.PathSeparator == '\\' {
+		name = strings.TrimLeft(name, `\/`)
 	}
 
-	return resolved, nil
+	return filepath.Clean(name), nil
 }
