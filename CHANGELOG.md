@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.15.1 - 2026-12-04
+
+- Security: upgrade `go-jose` from v3.0.5 to v4.1.9, fixing three DoS
+  advisories: crafted RSA JWKs consuming excess CPU, deeply nested JSON causing
+  a stack overflow, and panics during CBC-HMAC decryption. The v3 line has no
+  patched release.
+- Security: confine LFS storage paths with `os.Root` and `filepath.IsLocal`.
+  This closes the CodeQL path-injection alerts and also blocks symlink escapes
+  outside the per-repository LFS root.
+- Security: build with Go 1.27.4 in CI and container images for the `net/http`
+  standard-library fix. The Guix package remains on Go 1.27.3 until the Guix
+  channel updates.
+- Clarify that access-token hashing uses SHA-256 as a deterministic lookup
+  digest for 160-bit random tokens, not as a password hash; passwords remain
+  bcrypt. The CodeQL weak-hashing alert is a false positive.
+
 ## v0.15.0 - 2026-12-03
 
 - Track `last_used_at` for access tokens and show it in `token list`.
