@@ -44,6 +44,10 @@
               #:recursive? #t
               #:select? (git-predicate %project-directory)))
 
+;; Guix currently ships Go 1.27.3.  go.mod prefers go1.27.4 through its
+;; `toolchain' directive, but the build deliberately sets GOTOOLCHAIN=local so
+;; it stays offline and reproducible.  Track Guix's Go here; release builders
+;; (CI, Docker, Nix) use 1.27.4.
 (define %go
   (specification->package "go"))
 

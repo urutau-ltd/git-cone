@@ -2,6 +2,8 @@ module github.com/urutau-ltd/git-cone
 
 go 1.27.3
 
+toolchain go1.27.4
+
 require (
 	charm.land/bubbles/v2 v2.2.2
 	charm.land/bubbletea/v2 v2.2.0
