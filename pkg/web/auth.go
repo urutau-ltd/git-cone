@@ -55,18 +55,18 @@ func authenticate(r *http.Request, repo string) (proto.User, error) {
 // ErrInvalidPassword is returned when the password is invalid.
 var ErrInvalidPassword = errors.New("invalid password")
 
-func parseUsernamePassword(ctx context.Context, username, password string) (proto.User, error) {
+func parseUsernamePassword(ctx context.Context, username, credential string) (proto.User, error) {
 	logger := log.FromContext(ctx)
 	be := backend.FromContext(ctx)
 
-	if username != "" && password != "" {
+	if username != "" && credential != "" {
 		user, err := be.User(ctx, username)
-		if err == nil && user != nil && backend.VerifyPassword(password, user.Password()) {
+		if err == nil && user != nil && backend.VerifyPassword(credential, user.Password()) {
 			return user, nil
 		}
 
-		// Try to authenticate using access token as the password
-		user, err = be.UserByAccessToken(ctx, password)
+		// Try to authenticate using an access token in place of the password.
+		user, err = be.UserByAccessToken(ctx, credential)
 		if err == nil {
 			return user, nil
 		}
@@ -145,12 +145,12 @@ func parseAuthHdr(r *http.Request, repo string) (proto.User, error) {
 
 		return user, nil
 	default:
-		username, password, ok := r.BasicAuth()
+		username, credential, ok := r.BasicAuth()
 		if !ok {
 			return nil, ErrInvalidHeader
 		}
 
-		return parseUsernamePassword(ctx, username, password)
+		return parseUsernamePassword(ctx, username, credential)
 	}
 }
 

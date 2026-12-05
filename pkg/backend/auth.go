@@ -38,7 +38,10 @@ func GenerateToken() string {
 	return "ss_" + hex.EncodeToString(buf)
 }
 
-// HashToken hashes the token using sha256.
+// HashToken hashes an access token with SHA-256.  This is deliberately a fast,
+// deterministic hash, not a password hash: tokens are 160-bit values generated
+// by crypto/rand, not user-chosen passwords, and authentication needs an
+// indexed hash lookup.  Passwords use bcrypt in HashPassword/VerifyPassword.
 func HashToken(token string) string {
 	sum := sha256.Sum256([]byte(token + saltySalt))
 	return hex.EncodeToString(sum[:])
