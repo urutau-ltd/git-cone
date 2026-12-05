@@ -45,7 +45,7 @@ buildGoModule rec {
       ]);
   };
 
-  vendorHash = "sha256-sGC1jqj3flh9C2hIKrqR9ADsW7fms43hEQ46KDPM2N4=";
+  vendorHash = "sha256-6h4X+lWplN8o+Qe3NlGfETKdvpoxT4scx8+brLgwEfQ=";
 
   subPackages = [
     "cmd/cone"

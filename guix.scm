@@ -48,7 +48,7 @@
   (specification->package "go"))
 
 (define %go-vendor-hash
-  (base32 "1pnqrhrjhfhf27hqvcz6nxdyq07lj6x2lj381dymhzppm27baq5h"))
+  (base32 "1x0i62war6ygqwf8nkrikaz9schikx8kddq7z4ldz559apx1f7pa"))
 
 ;; Fixed-output derivation: fetch the exact module graph into vendor/.
 (define %go-vendor
